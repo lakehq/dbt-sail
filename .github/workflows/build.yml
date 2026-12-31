@@ -45,3 +45,20 @@ jobs:
           name: dist
           path: dist/*
           retention-days: 1
+
+  functional:
+    name: Embedded functional tests (${{ matrix.format }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        format: [parquet, delta, iceberg]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: pypa/hatch@install
+      - name: Run functional tests
+        run: hatch run integration-tests tests/functional --sail-connection-mode=embedded --file-format=${{ matrix.format }}

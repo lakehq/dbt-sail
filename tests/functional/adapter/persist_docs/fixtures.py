@@ -1,3 +1,11 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileComment: Credit: https://github.com/dbt-labs/dbt-adapters/blob/f353ce0c30820b7aa363b6a7b39d5ef3b4e910d9/dbt-spark/tests/functional/adapter/persist_docs/fixtures.py
+# SPDX-FileAttributionText: License: https://github.com/dbt-labs/dbt-adapters/blob/f353ce0c30820b7aa363b6a7b39d5ef3b4e910d9/dbt-spark/LICENSE
+# SPDX-FileAttributionText: Notice: https://github.com/dbt-labs/dbt-adapters/blob/f353ce0c30820b7aa363b6a7b39d5ef3b4e910d9/LICENSE#L189-L201
+# SPDX-FileCopyrightText: Copyright 2024 dbt Labs, Inc.
+# SPDX-FileCopyrightText: Portions Copyright 2026 LakeSail, Inc.
+# SPDX-FileContributor: Ported and modified by LakeSail, Inc. in 2026
+
 _MODELS__MY_FUN_DOCS = """
 {% docs my_fun_doc %}
 name Column description "with double quotes"
@@ -12,12 +20,12 @@ Some $lbl$ labeled $lbl$ and $$ unlabeled $$ dollar-quoting
 """
 
 _MODELS__INCREMENTAL_DELTA = """
-{{ config(materialized='incremental', file_format='delta') }}
+{{ config(materialized='incremental') }}
 select 1 as id, 'Joe' as name
 """
 
 _MODELS__TABLE_DELTA_MODEL = """
-{{ config(materialized='table', file_format='delta') }}
+{{ config(materialized='table') }}
 select 1 as id, 'Joe' as name
 """
 
@@ -27,7 +35,7 @@ select id, count(*) as count from {{ ref('table_delta_model') }} group by id
 """
 
 _MODELS__TABLE_DELTA_MODEL_MISSING_COLUMN = """
-{{ config(materialized='table', file_format='delta') }}
+{{ config(materialized='table') }}
 select 1 as id, 'Joe' as different_name
 """
 _VIEW_PROPERTIES_MODELS = """

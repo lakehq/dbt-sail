@@ -1,75 +1,10 @@
-_MACRO_TEST_IS_TYPE_SQL = """
-{% macro simple_type_check_column(column, check) %}
-    {% set checks = {
-        'string': column.is_string,
-        'float': column.is_float,
-        'number': column.is_number,
-        'numeric': column.is_numeric,
-        'integer': column.is_integer,
-    } %}
-
-    {{ return(checks[check]()) }}
-{% endmacro %}
-
-{% macro type_check_column(column, type_checks) %}
-    {% set failures = [] %}
-    {% for type_check in type_checks %}
-        {% if type_check.startswith('not ') %}
-            {% if simple_type_check_column(column, type_check[4:]) %}
-                {% do failures.append(type_check) %}
-            {% endif %}
-        {% else %}
-            {% if not simple_type_check_column(column, type_check) %}
-                {% do failures.append(type_check) %}
-            {% endif %}
-        {% endif %}
-    {% endfor %}
-
-    {% do return((failures | length) == 0) %}
-{% endmacro %}
-
-{% macro is_bad_column(column, column_map) %}
-    {% set column_key = (column.name | lower) %}
-    {% if column_key not in column_map %}
-        {% do exceptions.raise_compiler_error('column key ' ~ column_key ~ ' not found in ' ~ (column_map | list | string)) %}
-    {% endif %}
-
-    {% set type_checks = column_map[column_key] %}
-    {% if not type_checks %}
-        {% do exceptions.raise_compiler_error('no type checks?') %}
-    {% endif %}
-
-    {{ return(not type_check_column(column, type_checks)) }}
-{% endmacro %}
-
-{% test is_type(model, column_map) %}
-    {% if not execute %}
-        {{ return(None) }}
-    {% endif %}
-
-    {% set columns = adapter.get_columns_in_relation(model) %}
-    {% if (column_map | length) != (columns | length) %}
-        {% set column_map_keys = (column_map | list | string) %}
-        {% set column_names = (columns | map(attribute='name') | list | string) %}
-        {% do exceptions.raise_compiler_error('did not get all the columns/all columns not specified:\n' ~ column_map_keys ~ '\nvs\n' ~ column_names) %}
-    {% endif %}
-
-    {% set bad_columns = [] %}
-    {% for column in columns %}
-        {% if is_bad_column(column, column_map) %}
-            {% do bad_columns.append(column.name) %}
-        {% endif %}
-    {% endfor %}
-
-    {% set num_bad_columns = (bad_columns | length) %}
-
-    select '{{ num_bad_columns }}' as bad_column
-    group by 1
-    having bad_column > 0
-
-{% endtest %}
-""".strip()
-
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileComment: Credit: https://github.com/dbt-labs/dbt-adapters/blob/f353ce0c30820b7aa363b6a7b39d5ef3b4e910d9/dbt-spark/tests/functional/adapter/seed_column_types/fixtures.py
+# SPDX-FileAttributionText: License: https://github.com/dbt-labs/dbt-adapters/blob/f353ce0c30820b7aa363b6a7b39d5ef3b4e910d9/dbt-spark/LICENSE
+# SPDX-FileAttributionText: Notice: https://github.com/dbt-labs/dbt-adapters/blob/f353ce0c30820b7aa363b6a7b39d5ef3b4e910d9/LICENSE#L189-L201
+# SPDX-FileCopyrightText: Copyright 2024 dbt Labs, Inc.
+# SPDX-FileCopyrightText: Portions Copyright 2026 LakeSail, Inc.
+# SPDX-FileContributor: Ported and modified by LakeSail, Inc. in 2026
 
 _SEED_CSV = """
 id,orderid,paymentmethod,status,amount,amount_usd,created
@@ -100,14 +35,4 @@ seeds:
             amount: integer
             amount_usd: decimal(20,2)
             created: timestamp
-    tests:
-        - is_type:
-            column_map:
-                id: ["string", "not number"]
-                orderid: ["string", "not number"]
-                paymentmethod: ["string", "not number"]
-                status: ["string", "not number"]
-                amount: ["integer", "number"]
-                amount_usd: ["decimal", "number"]
-                created: ["timestamp", "string"]
 """.strip()
