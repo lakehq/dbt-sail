@@ -8,12 +8,12 @@ packages = ["src/dbt"]
 [envs.default]
 python = "3.12"
 dependencies = [
-    "dbt-adapters @ git+https://github.com/dbt-labs/dbt-adapters.git#subdirectory=dbt-adapters",
-    "dbt-common @ git+https://github.com/dbt-labs/dbt-common.git",
-    "dbt-core",
-    "dbt-tests-adapter @ git+https://github.com/dbt-labs/dbt-adapters.git#subdirectory=dbt-tests-adapter",
+    "dbt-adapters==1.25.0",
+    "dbt-common==1.39.0",
+    "dbt-core==1.12.8",
+    "dbt-tests-adapter==1.21.0",
     "dbt-spark[session]",
-    "pyspark[connect]",
+    "pyspark[connect]==4.3.0",
     "pre-commit==3.7.0",
     "pytest>=7.0,<8.0",
     "pytest-xdist",

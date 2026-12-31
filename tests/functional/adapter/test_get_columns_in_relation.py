@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileComment: Credit: https://github.com/dbt-labs/dbt-adapters/blob/f353ce0c30820b7aa363b6a7b39d5ef3b4e910d9/dbt-spark/tests/functional/adapter/test_get_columns_in_relation.py
+
 import pytest
 
 from dbt.tests.util import run_dbt, relation_from_name, check_relations_equal_with_relations
@@ -25,7 +28,6 @@ class TestColumnsInRelation:
             "parent.sql": _MODEL_PARENT,
         }
 
-    @pytest.mark.skip_profile("spark_session")
     def test_get_columns_in_relation(self, project):
         run_dbt(["run"])
         child = relation_from_name(project.adapter, "child")

@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileComment: Credit: https://github.com/dbt-labs/dbt-adapters/blob/f353ce0c30820b7aa363b6a7b39d5ef3b4e910d9/dbt-spark/tests/functional/adapter/test_constraints.py
+
 import pytest
 from dbt.tests.adapter.constraints.test_constraints import (
     BaseModelConstraintsRuntimeEnforcement,
@@ -11,7 +14,6 @@ from dbt.tests.adapter.constraints.test_constraints import (
     BaseConstraintQuotedColumn,
 )
 from dbt.tests.adapter.constraints.fixtures import (
-    constrained_model_schema_yml,
     my_model_sql,
     my_model_wrong_order_sql,
     my_model_wrong_name_sql,
@@ -28,6 +30,9 @@ from dbt.tests.adapter.constraints.fixtures import (
     my_model_with_quoted_column_name_sql,
     model_quoted_column_schema_yml,
 )
+
+pytestmark = pytest.mark.require_file_format("delta")
+
 
 # constraints are enforced via 'alter' statements that run after table creation
 _expected_sql_spark = """
@@ -48,75 +53,41 @@ from
     '2019-01-01' as date_day ) as model_subq
 """
 
-_expected_sql_spark_model_constraints = """
-create or replace table <model_identifier>
-    using delta
-    as
-select
-  id,
-  color,
-  date_day
-from
-
-(
-    -- depends_on: <foreign_key_model_identifier>
-    select
-    'blue' as color,
-    1 as id,
-    '2019-01-01' as date_day ) as model_subq
-"""
-
-# Different on Spark:
-# - does not support a data type named 'text' (TODO handle this in the base test classes using string_type
 constraints_yml = model_schema_yml.replace("text", "string").replace("primary key", "")
 model_fk_constraint_schema_yml = model_fk_constraint_schema_yml.replace("text", "string").replace(
     "primary key", ""
 )
-model_constraints_yml = constrained_model_schema_yml.replace("text", "string")
 
 
-class PyodbcSetup:
-    @pytest.fixture(scope="class")
-    def project_config_update(self):
-        return {
-            "models": {
-                "+file_format": "delta",
-            }
-        }
-
+class ContractTypes:
     @pytest.fixture
     def string_type(self):
-        return "STR"
+        return "string"
 
     @pytest.fixture
     def int_type(self):
-        return "INT"
+        return "int"
 
-    @pytest.fixture
-    def schema_string_type(self):
-        return "STRING"
-
-    @pytest.fixture
-    def schema_int_type(self):
-        return "INT"
-
-    @pytest.fixture
-    def data_types(self, int_type, schema_int_type, string_type, schema_string_type):
-        # sql_column_value, schema_data_type, error_data_type
-        return [
-            ["1", schema_int_type, int_type],
-            ['"1"', schema_string_type, string_type],
-            ["true", "boolean", "BOOL"],
-            ['array("1","2","3")', "string", string_type],
-            ["array(1,2,3)", "string", string_type],
-            ["6.45", "decimal", "DECIMAL"],
-            ["cast('2019-01-01' as date)", "date", "DATE"],
-            ["cast('2019-01-01' as timestamp)", "timestamp", "DATETIME"],
-        ]
+    @pytest.fixture(
+        ids=lambda case: case[1],
+        params=[
+            ("1", "int", "int"),
+            ("'1'", "string", "string"),
+            ("true", "boolean", "boolean"),
+            ("array('1', '2', '3')", "array<string>", "array<string>"),
+            ("array(1, 2, 3)", "array<int>", "array<int>"),
+            ("6.45", "decimal(3,2)", "decimal"),
+            ("date '2019-01-01'", "date", "date"),
+            ("timestamp '2019-01-01 00:00:00'", "timestamp", "timestamp"),
+        ],
+    )
+    def data_types(self, request, project):
+        # The base test reuses one table name across incompatible Delta schemas.
+        yield [request.param]
+        project.run_sql(f"drop table if exists {project.test_schema}.my_model_data_type")
 
 
-@pytest.mark.skip_profile("spark_session", "apache_spark")
-class TestSparkTableConstraintsColumnsEqualPyodbc(PyodbcSetup, BaseTableConstraintsColumnsEqual):
+class TestSparkTableConstraintsColumnsEqual(ContractTypes, BaseTableConstraintsColumnsEqual):
     @pytest.fixture(scope="class")
     def models(self):
         return {
@@ -126,8 +97,7 @@ class TestSparkTableConstraintsColumnsEqualPyodbc(PyodbcSetup, BaseTableConstrai
         }
 
 
-@pytest.mark.skip_profile("spark_session", "apache_spark")
-class TestSparkViewConstraintsColumnsEqualPyodbc(PyodbcSetup, BaseViewConstraintsColumnsEqual):
+class TestSparkViewConstraintsColumnsEqual(ContractTypes, BaseViewConstraintsColumnsEqual):
     @pytest.fixture(scope="class")
     def models(self):
         return {
@@ -137,9 +107,8 @@ class TestSparkViewConstraintsColumnsEqualPyodbc(PyodbcSetup, BaseViewConstraint
         }
 
 
-@pytest.mark.skip_profile("spark_session", "apache_spark")
-class TestSparkIncrementalConstraintsColumnsEqualPyodbc(
-    PyodbcSetup, BaseIncrementalConstraintsColumnsEqual
+class TestSparkIncrementalConstraintsColumnsEqual(
+    ContractTypes, BaseIncrementalConstraintsColumnsEqual
 ):
     @pytest.fixture(scope="class")
     def models(self):
@@ -152,19 +121,10 @@ class TestSparkIncrementalConstraintsColumnsEqualPyodbc(
 
 class BaseSparkConstraintsDdlEnforcementSetup:
     @pytest.fixture(scope="class")
-    def project_config_update(self):
-        return {
-            "models": {
-                "+file_format": "delta",
-            }
-        }
-
-    @pytest.fixture(scope="class")
     def expected_sql(self):
         return _expected_sql_spark
 
 
-@pytest.mark.skip_profile("spark_session", "apache_spark")
 class TestSparkTableConstraintsDdlEnforcement(
     BaseSparkConstraintsDdlEnforcementSetup, BaseConstraintsRuntimeDdlEnforcement
 ):
@@ -177,7 +137,6 @@ class TestSparkTableConstraintsDdlEnforcement(
         }
 
 
-@pytest.mark.skip_profile("spark_session", "apache_spark")
 class TestSparkIncrementalConstraintsDdlEnforcement(
     BaseSparkConstraintsDdlEnforcementSetup, BaseIncrementalConstraintsRuntimeDdlEnforcement
 ):
@@ -190,8 +149,7 @@ class TestSparkIncrementalConstraintsDdlEnforcement(
         }
 
 
-@pytest.mark.skip_profile("spark_session", "apache_spark")
-class TestSparkConstraintQuotedColumn(PyodbcSetup, BaseConstraintQuotedColumn):
+class TestSparkConstraintQuotedColumn(ContractTypes, BaseConstraintQuotedColumn):
     @pytest.fixture(scope="class")
     def models(self):
         return {
@@ -221,38 +179,11 @@ from
 """
 
 
-class BaseSparkConstraintsRollbackSetup:
-    @pytest.fixture(scope="class")
-    def project_config_update(self):
-        return {
-            "models": {
-                "+file_format": "delta",
-            }
-        }
-
+class TestSparkTableConstraintsRollback(BaseConstraintsRollback):
     @pytest.fixture(scope="class")
     def expected_error_messages(self):
-        return [
-            "violate the new CHECK constraint",
-            "DELTA_NEW_CHECK_CONSTRAINT_VIOLATION",
-            "DELTA_NEW_NOT_NULL_VIOLATION",
-            "violate the new NOT NULL constraint",
-            "(id > 0) violated by row with values:",  # incremental mats
-            "DELTA_VIOLATE_CONSTRAINT_WITH_VALUES",  # incremental mats
-            "NOT NULL constraint violated for col",
-        ]
+        return ["Column 'id' is declared as non-nullable but contains null values"]
 
-    def assert_expected_error_messages(self, error_message, expected_error_messages):
-        # This needs to be ANY instead of ALL
-        # The CHECK constraint is added before the NOT NULL constraint
-        # and different connection types display/truncate the error message in different ways...
-        assert any(msg in error_message for msg in expected_error_messages)
-
-
-@pytest.mark.skip_profile("spark_session", "apache_spark")
-class TestSparkTableConstraintsRollback(
-    BaseSparkConstraintsRollbackSetup, BaseConstraintsRollback
-):
     @pytest.fixture(scope="class")
     def models(self):
         return {
@@ -260,20 +191,12 @@ class TestSparkTableConstraintsRollback(
             "constraints_schema.yml": constraints_yml,
         }
 
-    # On Spark, constraints are applied *after* the table is replaced.
-    # We don't have any way to "rollback" the table to its previous happy state.
-    # So the 'color' column will be updated to 'red', instead of 'blue'.
+
+class TestSparkIncrementalConstraintsRollback(BaseIncrementalConstraintsRollback):
     @pytest.fixture(scope="class")
-    def expected_color(self):
-        return "red"
+    def expected_error_messages(self):
+        return ["NOT NULL constraint violated for column: id"]
 
-
-@pytest.mark.skip_profile("spark_session", "apache_spark")
-class TestSparkIncrementalConstraintsRollback(
-    BaseSparkConstraintsRollbackSetup, BaseIncrementalConstraintsRollback
-):
-    # color stays blue for incremental models since it's a new row that just
-    # doesn't get inserted
     @pytest.fixture(scope="class")
     def models(self):
         return {
@@ -282,19 +205,7 @@ class TestSparkIncrementalConstraintsRollback(
         }
 
 
-# TODO: Like the tests above, this does test that model-level constraints don't
-# result in errors, but it does not verify that they are actually present in
-# Spark and that the ALTER TABLE statement actually ran.
-@pytest.mark.skip_profile("spark_session", "apache_spark")
 class TestSparkModelConstraintsRuntimeEnforcement(BaseModelConstraintsRuntimeEnforcement):
-    @pytest.fixture(scope="class")
-    def project_config_update(self):
-        return {
-            "models": {
-                "+file_format": "delta",
-            }
-        }
-
     @pytest.fixture(scope="class")
     def models(self):
         return {
@@ -305,4 +216,4 @@ class TestSparkModelConstraintsRuntimeEnforcement(BaseModelConstraintsRuntimeEnf
 
     @pytest.fixture(scope="class")
     def expected_sql(self):
-        return _expected_sql_spark_model_constraints
+        return _expected_sql_spark

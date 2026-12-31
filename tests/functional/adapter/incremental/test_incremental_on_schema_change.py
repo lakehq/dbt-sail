@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileComment: Credit: https://github.com/dbt-labs/dbt-adapters/blob/f353ce0c30820b7aa363b6a7b39d5ef3b4e910d9/dbt-spark/tests/functional/adapter/incremental/test_incremental_on_schema_change.py
+
 import pytest
 
 from dbt.tests.util import run_dbt
@@ -29,6 +32,48 @@ class TestAppendOnSchemaChange(IncrementalOnSchemaChangeIgnoreFail):
                 "+incremental_strategy": "append",
             }
         }
+
+
+class TestInsertOverwriteOnSchemaChange(IncrementalOnSchemaChangeIgnoreFail):
+    @pytest.fixture(scope="class")
+    def project_config_update(self):
+        return {
+            "models": {
+                "+partition_by": "id",
+                "+incremental_strategy": "insert_overwrite",
+            }
+        }
+
+
+@pytest.mark.require_file_format("delta")
+class TestDeltaOnSchemaChange(BaseIncrementalOnSchemaChangeSetup):
+    @pytest.fixture(scope="class")
+    def project_config_update(self):
+        return {
+            "models": {
+                "+incremental_strategy": "merge",
+                "+unique_key": "id",
+            }
+        }
+
+    def run_incremental_sync_all_columns(self, project):
+        select = "model_a incremental_sync_all_columns incremental_sync_all_columns_target"
+        run_dbt(["run", "--models", select, "--full-refresh"])
+        results = run_dbt(["run", "--models", select], expect_pass=False)
+        assert "Compilation Error" in results[1].message
+
+    def run_incremental_sync_remove_only(self, project):
+        select = "model_a incremental_sync_remove_only incremental_sync_remove_only_target"
+        run_dbt(["run", "--models", select, "--full-refresh"])
+        results = run_dbt(["run", "--models", select], expect_pass=False)
+        assert "Compilation Error" in results[1].message
+
+    def test_run_incremental_append_new_columns(self, project):
+        self.run_incremental_append_new_columns(project)
+
+    def test_run_incremental_sync_all_columns(self, project):
+        self.run_incremental_sync_all_columns(project)
+        self.run_incremental_sync_remove_only(project)
 
 
 # Test fixtures for special character column names

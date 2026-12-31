@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileComment: Credit: https://github.com/dbt-labs/dbt-adapters/blob/f353ce0c30820b7aa363b6a7b39d5ef3b4e910d9/dbt-spark/tests/functional/adapter/persist_docs/test_persist_docs.py
+
 import pytest
 
 from dbt.tests.adapter.persist_docs.test_persist_docs import (
@@ -7,9 +10,7 @@ from dbt.tests.adapter.persist_docs.test_persist_docs import (
 )
 from dbt.tests.util import run_dbt, run_dbt_and_capture
 
-# Modified: source-scoped fixture imports for Sail's shared test harness.
-# [CREDIT]: https://github.com/dbt-labs/dbt-adapters/blob/f353ce0c30820b7aa363b6a7b39d5ef3b4e910d9/dbt-spark/tests/functional/adapter/persist_docs/test_persist_docs.py
-from tests.functional.spark.persist_docs.fixtures import (
+from tests.functional.adapter.persist_docs.fixtures import (
     _MODELS__MY_FUN_DOCS,
     _MODELS__INCREMENTAL_DELTA,
     _MODELS__TABLE_DELTA_MODEL,
@@ -23,6 +24,9 @@ from tests.functional.spark.persist_docs.fixtures import (
 )
 
 
+pytestmark = pytest.mark.require_file_format("delta")
+
+
 def _describe_extended(project, relation):
     return project.run_sql(
         "describe extended {schema}.{table}".format(schema=project.test_schema, table=relation),
@@ -30,7 +34,6 @@ def _describe_extended(project, relation):
     )
 
 
-@pytest.mark.skip_profile("apache_spark", "spark_session")
 class TestPersistDocsDeltaTable:
     @pytest.fixture(scope="class")
     def models(self):
@@ -62,7 +65,6 @@ class TestPersistDocsDeltaTable:
                         "relation": True,
                         "columns": True,
                     },
-                    "+file_format": "delta",
                     "+quote_columns": True,
                 }
             },
@@ -88,7 +90,6 @@ class TestPersistDocsDeltaTable:
                     assert result[2].startswith("Some stuff here and then a call to")
 
 
-@pytest.mark.skip_profile("apache_spark", "spark_session")
 class TestPersistDocsDeltaView:
     @pytest.fixture(scope="class")
     def models(self):
@@ -125,7 +126,6 @@ class TestPersistDocsDeltaView:
                 assert result[2] is None
 
 
-@pytest.mark.skip_profile("apache_spark", "spark_session")
 class TestPersistDocsMissingColumn:
     @pytest.fixture(scope="class")
     def project_config_update(self):
@@ -167,28 +167,15 @@ class TestPersistDocsMissingColumn:
         )
 
 
-@pytest.mark.skip_profile("apache_spark", "spark_session")
 class TestPersistDocsAllColumnsMissing(BasePersistDocsAllColumnsMissing):
     pass
 
 
-@pytest.mark.skip_profile("apache_spark", "spark_session")
 class TestPersistDocsQuotedColumnCaseSensitive(BasePersistDocsQuotedColumnCaseSensitive):
     pass
 
 
-@pytest.mark.skip_profile("apache_spark", "spark_session")
 class TestPersistDocsQuotedDescriptionNotAppliedOnMismatch(
     BasePersistDocsQuotedDescriptionNotAppliedOnMismatch
 ):
-    @pytest.mark.skip(
-        reason=(
-            "Spark SQL is case-insensitive by default (spark.sql.caseSensitive=false) "
-            "and the Hive metastore stores column names in lowercase, so a "
-            "case-mismatched physical column is physically unreachable. "
-            "Case-sensitivity logic is covered by TestPersistDocsQuotedColumnCaseSensitive. "
-            "Docs: https://spark.apache.org/docs/latest/sql-ref-identifier.html"
-        )
-    )
-    def test_quoted_description_not_applied_on_case_mismatch(self, project):
-        pass
+    pass

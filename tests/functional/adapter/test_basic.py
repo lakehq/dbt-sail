@@ -1,4 +1,8 @@
-from dbt.tests.adapter.basic.test_adapter_methods import BaseAdapterMethod
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileComment: Credit: https://github.com/dbt-labs/dbt-adapters/blob/f353ce0c30820b7aa363b6a7b39d5ef3b4e910d9/dbt-spark/tests/functional/adapter/test_basic.py
+
+import pytest
+
 from dbt.tests.adapter.basic.test_base import BaseSimpleMaterializations
 from dbt.tests.adapter.basic.test_singular_tests import BaseSingularTests
 from dbt.tests.adapter.basic.test_singular_tests_ephemeral import (
@@ -6,11 +10,11 @@ from dbt.tests.adapter.basic.test_singular_tests_ephemeral import (
 )
 from dbt.tests.adapter.basic.test_empty import BaseEmpty
 from dbt.tests.adapter.basic.test_ephemeral import BaseEphemeral
-from dbt.tests.adapter.basic.test_generic_tests import BaseGenericTests
 from dbt.tests.adapter.basic.test_incremental import BaseIncremental
+from dbt.tests.adapter.basic.test_generic_tests import BaseGenericTests
 from dbt.tests.adapter.basic.test_snapshot_check_cols import BaseSnapshotCheckCols
 from dbt.tests.adapter.basic.test_snapshot_timestamp import BaseSnapshotTimestamp
-import pytest
+from dbt.tests.adapter.basic.test_adapter_methods import BaseAdapterMethod
 
 
 class TestSimpleMaterializationsSpark(BaseSimpleMaterializations):
@@ -21,8 +25,6 @@ class TestSingularTestsSpark(BaseSingularTests):
     pass
 
 
-# The local cluster currently tests on spark 2.x, which does not support this
-# if we upgrade it to 3.x, we can enable this test
 class TestSingularTestsEphemeralSpark(BaseSingularTestsEphemeral):
     pass
 
@@ -43,38 +45,14 @@ class TestGenericTestsSpark(BaseGenericTests):
     pass
 
 
-# Skipped to match dbt-spark upstream, which excludes these tests for the
-# apache_spark and spark_session profiles (requires delta file_format).
-@pytest.mark.skip(
-    reason="snapshot tests require delta file_format; skipped upstream for session profile"
-)
+@pytest.mark.skip_file_format("parquet")
 class TestSnapshotCheckColsSpark(BaseSnapshotCheckCols):
-    @pytest.fixture(scope="class")
-    def project_config_update(self):
-        return {
-            "seeds": {
-                "+file_format": "delta",
-            },
-            "snapshots": {
-                "+file_format": "delta",
-            },
-        }
+    pass
 
 
-@pytest.mark.skip(
-    reason="snapshot tests require delta file_format; skipped upstream for session profile"
-)
+@pytest.mark.skip_file_format("parquet")
 class TestSnapshotTimestampSpark(BaseSnapshotTimestamp):
-    @pytest.fixture(scope="class")
-    def project_config_update(self):
-        return {
-            "seeds": {
-                "+file_format": "delta",
-            },
-            "snapshots": {
-                "+file_format": "delta",
-            },
-        }
+    pass
 
 
 class TestBaseAdapterMethod(BaseAdapterMethod):

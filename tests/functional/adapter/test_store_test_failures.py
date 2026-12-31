@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileComment: Credit: https://github.com/dbt-labs/dbt-adapters/blob/f353ce0c30820b7aa363b6a7b39d5ef3b4e910d9/dbt-spark/tests/functional/adapter/test_store_test_failures.py
+
 import pytest
 
 from dbt.tests.adapter.store_test_failures_tests import basic
@@ -7,7 +10,6 @@ from dbt.tests.adapter.store_test_failures_tests.test_store_test_failures import
 )
 
 
-@pytest.mark.skip_profile("spark_session", "spark_http_odbc")
 class TestSparkStoreTestFailures(StoreTestFailuresBase):
     @pytest.fixture(scope="class")
     def project_config_update(self):
@@ -15,7 +17,10 @@ class TestSparkStoreTestFailures(StoreTestFailuresBase):
             "seeds": {
                 "quote_columns": True,
             },
-            "tests": {"+schema": TEST_AUDIT_SCHEMA_SUFFIX, "+store_failures": True},
+            "data_tests": {
+                "+schema": TEST_AUDIT_SCHEMA_SUFFIX,
+                "+store_failures": True,
+            },
         }
 
     @pytest.fixture(scope="function", autouse=True)
@@ -34,64 +39,25 @@ class TestSparkStoreTestFailures(StoreTestFailuresBase):
         self.run_tests_store_failures_and_assert(project)
 
 
-@pytest.mark.skip_profile("apache_spark", "spark_session", "spark_http_odbc")
-class TestSparkStoreTestFailuresWithDelta(StoreTestFailuresBase):
-    @pytest.fixture(scope="class")
-    def project_config_update(self):
-        return {
-            "seeds": {
-                "quote_columns": False,
-                "test": self.column_type_overrides(),
-                "+file_format": "delta",
-            },
-            "tests": {
-                "+schema": TEST_AUDIT_SCHEMA_SUFFIX,
-                "+store_failures": True,
-                "+file_format": "delta",
-            },
-        }
-
-    @pytest.fixture(scope="function", autouse=True)
-    def teardown_method(self, project):
-        yield
-        with project.adapter.connection_named("__test"):
-            relation = project.adapter.Relation.create(
-                database=project.database,
-                schema=f"{project.test_schema}_{TEST_AUDIT_SCHEMA_SUFFIX}",
-            )
-
-            project.adapter.drop_schema(relation)
-
-    def test_store_and_assert_failure_with_delta(self, project):
-        self.run_tests_store_one_failure(project)
-        self.run_tests_store_failures_and_assert(project)
-
-
-@pytest.mark.skip_profile("spark_session")
 class TestStoreTestFailuresAsInteractions(basic.StoreTestFailuresAsInteractions):
     pass
 
 
-@pytest.mark.skip_profile("spark_session")
 class TestStoreTestFailuresAsProjectLevelOff(basic.StoreTestFailuresAsProjectLevelOff):
     pass
 
 
-@pytest.mark.skip_profile("spark_session")
 class TestStoreTestFailuresAsProjectLevelView(basic.StoreTestFailuresAsProjectLevelView):
     pass
 
 
-@pytest.mark.skip_profile("spark_session")
 class TestStoreTestFailuresAsGeneric(basic.StoreTestFailuresAsGeneric):
     pass
 
 
-@pytest.mark.skip_profile("spark_session")
 class TestStoreTestFailuresAsProjectLevelEphemeral(basic.StoreTestFailuresAsProjectLevelEphemeral):
     pass
 
 
-@pytest.mark.skip_profile("spark_session")
 class TestStoreTestFailuresAsExceptions(basic.StoreTestFailuresAsExceptions):
     pass

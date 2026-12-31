@@ -24,6 +24,18 @@ pip install dbt-sail "pyspark[connect]==3.5.9"
 
 `pyspark-client` is the lightweight client introduced in Spark 4.0. It leaves out the Spark JARs, which Sail does not need.
 
+## Running tests
+
+Use Hatch with Python 3.12. The functional suite defaults to embedded Sail and Delta tables.
+
+```bash
+hatch run unit-tests
+hatch run integration-tests
+hatch run integration-tests tests/functional --file-format=iceberg --sail-connection-mode=remote
+```
+
+Choose `parquet`, `delta`, or `iceberg` with `--file-format`. Remote mode starts a local Spark Connect server on an ephemeral port. Both modes use an isolated warehouse per test class.
+
 ## Community
 
 - Report `dbt-sail` adapter issues on the [dbt-sail issue tracker](https://github.com/lakehq/dbt-sail/issues).
