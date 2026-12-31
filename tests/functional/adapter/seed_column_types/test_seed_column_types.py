@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileComment: Credit: https://github.com/dbt-labs/dbt-adapters/blob/f353ce0c30820b7aa363b6a7b39d5ef3b4e910d9/dbt-spark/tests/functional/adapter/seed_column_types/test_seed_column_types.py
+# Modified by dbt-sail contributors.
 
 import pytest
 from dbt.tests.util import run_dbt

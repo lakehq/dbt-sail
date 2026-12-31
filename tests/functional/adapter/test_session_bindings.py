@@ -1,3 +1,7 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileComment: Credit: https://github.com/dbt-labs/dbt-adapters/tree/f353ce0c30820b7aa363b6a7b39d5ef3b4e910d9/dbt-tests-adapter/src/dbt/tests/adapter/simple_seed
+# Seed scenarios adapted by dbt-sail contributors for Spark Connect.
+
 """Binding coverage alongside dbt-tests-adapter 1.20.0's simple_seed contracts.
 
 Semantic adaptations: BaseBasicSeedTests (seed/reseed/full-refresh),
