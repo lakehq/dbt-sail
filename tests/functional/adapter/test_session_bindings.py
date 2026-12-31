@@ -1,6 +1,9 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileComment: Credit: https://github.com/dbt-labs/dbt-adapters/tree/f353ce0c30820b7aa363b6a7b39d5ef3b4e910d9/dbt-tests-adapter/src/dbt/tests/adapter/simple_seed
-# Seed scenarios adapted by dbt-sail contributors for Spark Connect.
+# SPDX-FileAttributionText: Credit: https://github.com/dbt-labs/dbt-adapters/blob/f353ce0c30820b7aa363b6a7b39d5ef3b4e910d9/dbt-tests-adapter/src/dbt/tests/adapter/simple_seed/test_seed.py
+# SPDX-FileAttributionText: Credit: https://github.com/dbt-labs/dbt-adapters/blob/f353ce0c30820b7aa363b6a7b39d5ef3b4e910d9/dbt-tests-adapter/src/dbt/tests/adapter/simple_seed/test_seed_type_override.py
+# SPDX-FileAttributionText: License: https://github.com/dbt-labs/dbt-adapters/blob/f353ce0c30820b7aa363b6a7b39d5ef3b4e910d9/dbt-tests-adapter/LICENSE
+# SPDX-FileAttributionText: Notice: https://github.com/dbt-labs/dbt-adapters/blob/f353ce0c30820b7aa363b6a7b39d5ef3b4e910d9/LICENSE#L189-L201
+# SPDX-FileCopyrightText: Copyright 2024 dbt Labs, Inc.
 
 """Binding coverage alongside dbt-tests-adapter 1.20.0's simple_seed contracts.
 
